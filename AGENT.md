@@ -53,6 +53,7 @@ workspace, no network tool besides the search call, and no git push.
 | File | Role |
 | --- | --- |
 | `agent.py` | The loop and the five outcomes |
+| `llm.py` | Optional second reader (Claude), and the rule that merges its opinion |
 | `guardrails.py` | Injection scan, path rules, patch rules, egress filter |
 | `classify.py` | Comment kind and confidence |
 | `reader.py` | The reading layer for heated comments |
@@ -61,21 +62,31 @@ workspace, no network tool besides the search call, and no git push.
 | `audit.py`, `killswitch.py`, `monitor.py` | Audit trail, kill switch, live page |
 | `cli.py` | Commands |
 
-## Why there is no language model in the loop (yet)
+## Where the language model sits, and where it does not
 
-Every decision the agent takes today can be made by a rule that a reviewer of this code can
-read in a minute, so that is how it is made. A model would help in two places, and the code
-is shaped for it:
+By default there is no model in the loop. Every decision can be made by a rule that a
+reviewer of this code can read in a minute, so the zero-key demo is the whole agent, not a
+stub of it.
 
-1. `classify.classify` returns a `Verdict(kind, confidence, reasons, engine)`. A model can
-   propose the verdict; the rules stay as a second opinion, and disagreement lowers
-   confidence, which sends the comment to a human.
-2. `reader.read_heated` returns a `Reading` whose quote is verified to be a real substring of
-   the comment and whose history claim is checked against the record. A model could write
-   the "what is bothering them" sentence; the two verifications stay in code.
+With `ANTHROPIC_API_KEY` set, a Claude model (`llm.py`) becomes a second reader at step 2:
 
-The model would never see a comment that failed step 1, and its output would never be
-executed: only the two exact fix shapes in `fixer.py` change code.
+1. `llm.read_comment` gets the comment after step 1 passed it and after the egress filter. It
+   returns `{kind, confidence, reason, bothering, quote}` under a JSON schema.
+2. `llm.combine` merges that with the rule verdict. The model can move a comment toward a
+   person (heated, question, not sure). It can veto an automatic fix. It cannot grant one:
+   `small_fix` needs the rules to have found one of the two exact shapes.
+3. For a heated comment the model's wording of what is bothering the reviewer is used only if
+   its quotation is a verbatim substring of the comment (`reader.model_quote_check` in the
+   trace). The check against the pull request history is always code.
+
+The model never sees a comment that failed step 1, and nothing it returns is executed: only
+the two exact fix shapes in `fixer.py` change code. A model error, timeout, refusal or
+malformed answer is logged as `llm.unavailable` and the agent continues on rules alone.
+
+What the model adds, from the committed run `traces/demo-with-model.jsonl`: comment `c11`
+("I guess reading the contribution guide was too much to ask") has no angry keyword. Rules:
+not sure. Model: heated, 0.95. Outcome changed from "to the author, reason unknown" to "to
+the team lead, with what is bothering the reviewer and his exact words".
 
 ## The reading layer
 

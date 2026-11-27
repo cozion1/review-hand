@@ -136,8 +136,15 @@ used only if it is a verbatim substring of the comment, and the check against th
 request history stays in code. If the model is down, slow, declines or returns something
 unexpected, the agent logs it and continues on rules alone.
 
-**Status: this path has unit tests for the merge logic but has not yet been run against the
-live API.** No trace of a model-assisted run is committed yet.
+Two real runs of this path are committed:
+
+| Trace | What happened |
+| --- | --- |
+| `traces/demo-with-model.jsonl` | Model answered all 9 comments that reached it (`claude-opus-5-5`, 6,430 input and 844 output tokens, about 4 US cents). It agreed with the rules on 8. On `c11`, the sarcastic comment, the rules said "not sure" and the model said heated (0.95), so `c11` went to the team lead with a note instead of to the author with no explanation. Both model quotations passed the verbatim check |
+| `traces/model-unavailable-run.jsonl` | The API rejected the key (401) on every call. The agent logged `llm.unavailable ... fallback: rules only` nine times and finished all eleven comments exactly as in the no-key run |
+
+One run with a model is one run. The merge logic is covered by 5 unit tests; the model's
+own judgement on other comments is not measured.
 
 ## Partner tools used, and what each one did
 
