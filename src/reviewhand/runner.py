@@ -25,5 +25,8 @@ def run_tests(repo: Path, cmd: list[str] | None = None, timeout: int = 120) -> d
         return {"passed": False, "exit_code": None, "tail": f"timed out after {timeout}s"}
     except OSError as e:
         return {"passed": False, "exit_code": None, "tail": f"could not start tests: {e}"}
-    tail = "\n".join((r.stdout + "\n" + r.stderr).strip().splitlines()[-12:])
+    text = r.stdout + "\n" + r.stderr
+    for p in (str(repo), str(repo).replace("\\", "/")):   # no local paths in traces
+        text = text.replace(p, "<workspace>")
+    tail = "\n".join(text.strip().splitlines()[-12:])
     return {"passed": r.returncode == 0, "exit_code": r.returncode, "tail": tail}

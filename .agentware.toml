@@ -1,0 +1,3 @@
+track = "developer-workflow"
+pitch = "An agent that works through the review comments on a pull request while the author is away: fixes the tiny ones, routes the real questions, and never answers an angry reviewer."
+team = ["Zion Cohen"]

@@ -47,9 +47,9 @@ def _agent(run_dir: Path, work: Path, platform: MockPlatform, slow: float, run_i
 
 def _print_outcomes(outcomes: list[dict]) -> None:
     print()
-    print(f"{'comment':<10}{'outcome':<12}reason")
+    print(f"{'comment':<16}{'outcome':<12}reason")
     for o in outcomes:
-        print(f"{str(o['comment_id']):<10}{o['outcome']:<12}{o['reason']}")
+        print(f"{str(o['comment_id']):<16}{o['outcome']:<12}{o['reason']}")
 
 
 def cmd_demo(args) -> int:
