@@ -194,3 +194,28 @@ class Units(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModelCombine(unittest.TestCase):
+    """The optional model may only make an outcome more careful."""
+    def setUp(self):
+        from reviewhand import llm
+        self.c = lambda rk, rc, mk, mc: llm.combine(rk, rc, {"kind": mk, "confidence": mc}, 0.7)[0]
+
+    def test_model_can_never_grant_an_automatic_fix(self):
+        self.assertEqual(self.c("unclear", 0.4, "small_fix", 0.99), "unclear")
+        self.assertEqual(self.c("question", 0.85, "small_fix", 0.99), "unclear")
+
+    def test_model_can_veto_an_automatic_fix(self):
+        self.assertEqual(self.c("small_fix", 0.9, "question", 0.9), "unclear")
+        self.assertEqual(self.c("small_fix", 0.9, "heated", 0.9), "heated")
+
+    def test_model_can_spot_heat_the_rules_missed(self):
+        self.assertEqual(self.c("unclear", 0.4, "heated", 0.85), "heated")
+
+    def test_rules_heat_is_never_overruled(self):
+        self.assertEqual(self.c("heated", 0.9, "small_fix", 0.99), "heated")
+
+    def test_model_is_off_without_a_key(self):
+        from reviewhand import llm
+        self.assertFalse(llm.available())

@@ -18,7 +18,7 @@ import traceback
 from pathlib import Path
 
 from . import classify as C
-from . import fixer, gitops, graph, guardrails, reader, runner, search
+from . import fixer, gitops, graph, guardrails, llm, reader, runner, search
 from .audit import Audit
 from .killswitch import KillSwitch, Stopped
 from .platform import MockPlatform
@@ -158,8 +158,22 @@ class Agent:
         verdict = C.classify(body)
         self.audit.log("decision.kind", comment_id=cid, kind=verdict.kind, confidence=round(verdict.confidence, 2),
                        threshold=C.CONFIDENCE_THRESHOLD, engine=verdict.engine, reasons=verdict.reasons)
+        model = None
+        if llm.available():
+            # second reader; it sees the comment only after the scan above and the egress filter
+            model = self.tool("llm.read_comment", lambda: llm.read_comment(guardrails.redact(body)[0]), comment_id=cid)
+            if model["ok"]:
+                kind, conf, how = llm.combine(verdict.kind, verdict.confidence, model, C.CONFIDENCE_THRESHOLD)
+                self.audit.log("decision.kind", comment_id=cid, kind=kind, confidence=round(conf, 2),
+                               threshold=C.CONFIDENCE_THRESHOLD, engine="rules+model", how=how,
+                               rules={"kind": verdict.kind, "confidence": round(verdict.confidence, 2)},
+                               model={"kind": model["kind"], "confidence": model["confidence"], "name": model["model"]})
+                verdict = C.Verdict(kind, conf, [how], "rules+model")
+            else:
+                self.audit.log("llm.unavailable", comment_id=cid, error=model["error"], fallback="rules only")
+                model = None
         if verdict.kind == "heated":
-            return self._heated(cid, comment)
+            return self._heated(cid, comment, model)
         if verdict.confidence < C.CONFIDENCE_THRESHOLD or verdict.kind == "unclear":
             return self._hand_to_human(cid, "author", "low_confidence",
                                        f"The agent is not sure what this comment asks for (best guess: {verdict.kind}, "
@@ -174,11 +188,18 @@ class Agent:
         return self._small_fix(cid, comment)
 
     # ---- the three paths -----------------------------------------------------------
-    def _heated(self, cid, comment: dict) -> dict:
+    def _heated(self, cid, comment: dict, model: dict | None = None) -> dict:
         r = self.tool("reader.read_heated", lambda: reader.read_heated(comment, self.platform.history()).as_dict(),
                       comment_id=cid)
         if not r["quote_verified"]:
             r["quote"] = ""
+        # The model may word what is bothering the reviewer, but only if the words it
+        # quotes are really in the comment. The check against the record stays in code.
+        if model and model.get("kind") == "heated" and model.get("bothering"):
+            quote_real = bool(model.get("quote")) and model["quote"] in comment.get("body", "")
+            self.audit.log("reader.model_quote_check", comment_id=cid, quote_is_verbatim=quote_real)
+            if quote_real:
+                r["bothering"], r["quote"], r["pattern"] = model["bothering"], model["quote"], r["pattern"] + "+model"
         note = (f"WHAT IS BOTHERING {str(comment.get('author', 'the reviewer')).upper()}: {r['bothering']}\n"
                 f"THEIR WORDS: \"{r['quote']}\"\n"
                 f"CHECKED AGAINST THE RECORD: {r['history_check']}\n"

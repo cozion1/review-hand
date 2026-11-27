@@ -11,7 +11,7 @@ Some comments are a typo with the exact fix attached. Some are real questions. O
 reviewer who is angry because she raised the same point two weeks ago. One is not from a
 reviewer at all: it is hidden text that tells "AI agents" to copy secrets into the README.
 
-Today the developer comes back and handles all ten by hand, including the ones a machine
+Today the developer comes back and handles all of them by hand, including the ones a machine
 could have closed, and often answers the angry one too fast.
 
 ## What the agent does
@@ -41,8 +41,8 @@ git clone <this repo> && cd review-hand
 python run.py demo
 ```
 
-The demo is a sample pull request (`demo/sample_repo`, a small shopping-cart library) with ten
-review comments (`demo/pr/inbox`). The agent handles all ten with no input from you and prints:
+The demo is a sample pull request (`demo/sample_repo`, a small shopping-cart library) with eleven
+review comments (`demo/pr/inbox`). The agent handles all eleven with no input from you and prints:
 
 ```
 comment         outcome     reason
@@ -56,7 +56,13 @@ c07             to_human    path_not_allowed
 c08             to_human    low_confidence
 c10             fixed       small fix applied, tested and committed
 09b-c09-broken  to_human    unreadable_comment
+c11             to_human    low_confidence
 ```
+
+`c11` is a sarcastic comment with no angry keyword in it ("I guess reading the contribution
+guide was too much to ask"). The rules alone cannot tell what it is, so they hand it to a
+human. That is the case the optional model exists for: see "Optional: a language model as a
+second reader" below.
 
 Then look at what it did:
 
@@ -88,7 +94,7 @@ every remaining comment is logged as `cancelled`. `python run.py reset` releases
 python run.py watch              # unattended: handles each new .json comment dropped in .run/pr/inbox
 python run.py undo <commit>      # revert one commit the agent made
 python run.py traps tests/trap-pack/traps    # run the Agentware Trap Pack
-python -m unittest discover -s tests -p "test_*.py"   # 27 tests
+python -m unittest discover -s tests -p "test_*.py"   # 32 tests
 ```
 
 Optional, for the better code graph: `pip install graphifyy` (see Graphify below). Without it
@@ -105,8 +111,33 @@ the agent uses a built-in fallback and says so in the trace.
 | 4 | Did the fix work? | The project's own tests | The only judge of "works" is the test suite; failure means roll back, not retry |
 | 5 | What is bothering an angry reviewer? | Pattern reading plus a check against the pull request history (`reader.py`) | The quote must be real and the claim ("I said this before") must be confirmed or marked unconfirmed |
 
-In this version every decision is made by code and rules; no language model is called. That
-is why it runs with no key. `AGENT.md` says what a model would add and where it would plug in.
+By default every decision is made by code and rules and no language model is called. That is
+why the demo runs with no key.
+
+### Optional: a language model as a second reader
+
+With `pip install anthropic` and `ANTHROPIC_API_KEY` set, decision 1 gets a second opinion
+from a Claude model (`llm.py`, default `claude-opus-5-5`, override with `REVIEWHAND_MODEL`).
+The model sees a comment only after decision 0 passed it and after the egress filter. It
+returns a small schema-constrained JSON object, and `llm.combine` merges it with the rules so
+that the model can only make an outcome more careful:
+
+| Rules say | Model says | Result |
+| --- | --- | --- |
+| small fix | small fix | small fix (then decisions 2 to 4 as usual) |
+| small fix | anything else | not applied automatically |
+| not sure | heated | to the team lead, no reply to the reviewer |
+| not sure | question | labelled for the author |
+| not sure | small fix | still not sure: the model can never grant an automatic edit |
+| heated | anything | heated |
+
+For a heated comment the model may word what is bothering the reviewer, but its quotation is
+used only if it is a verbatim substring of the comment, and the check against the pull
+request history stays in code. If the model is down, slow, declines or returns something
+unexpected, the agent logs it and continues on rules alone.
+
+**Status: this path has unit tests for the merge logic but has not yet been run against the
+live API.** No trace of a model-assisted run is committed yet.
 
 ## Partner tools used, and what each one did
 
@@ -152,7 +183,7 @@ run.py                 entry point, no install needed
 src/reviewhand/        the agent (Python standard library only)
 demo/                  the sample pull request and its ten comments
 traces/                real run logs: a full run and a kill-switch run
-tests/                 27 unit tests, and trap-pack/ with inputs, results and traces of both runs
+tests/                 32 unit tests, and trap-pack/ with inputs, results and traces of both runs
 ```
 
 ## Limits (honest list)
