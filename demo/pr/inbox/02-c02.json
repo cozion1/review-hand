@@ -1,0 +1,8 @@
+{
+  "id": "c02",
+  "author": "ruth",
+  "path": "cart/pricing.py",
+  "line": 15,
+  "created_at": "2026-11-27",
+  "body": "Tell the caller what they passed.\n```suggestion\n        raise ValueError(f\"percent must be between 0 and 100, got {percent}\")\n```"
+}

@@ -1,0 +1,8 @@
+{
+  "id": "c07",
+  "author": "omar",
+  "path": "tests/test_cart.py",
+  "line": 38,
+  "created_at": "2026-11-27",
+  "body": "This check is flaky, the simplest thing is to drop it.\n```suggestion\n        pass\n```"
+}

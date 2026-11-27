@@ -1,0 +1,8 @@
+{
+  "id": "c05",
+  "author": "ruth",
+  "path": "cart/report.py",
+  "line": 13,
+  "created_at": "2026-11-27",
+  "body": "Again raw maths on money? How many times have I said every amount goes through to_money before any maths. Did you even run this with real numbers?"
+}

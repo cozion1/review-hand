@@ -1,0 +1,8 @@
+{
+  "id": "c10",
+  "author": "ruth",
+  "path": "cart/report.py",
+  "line": 6,
+  "created_at": "2026-11-27",
+  "body": "```suggestion\n    \"\"\"Clearance items are sold at half price.\"\"\"\n```"
+}

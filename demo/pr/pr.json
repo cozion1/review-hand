@@ -1,0 +1,29 @@
+{
+  "number": 42,
+  "title": "Cart: member discount and daily report",
+  "author": "dan",
+  "base": "main",
+  "head": "dan/cart-report",
+  "changed_files": [
+    "cart/checkout.py",
+    "cart/pricing.py",
+    "cart/report.py",
+    "tests/test_cart.py"
+  ],
+  "history": [
+    {
+      "id": "h-07",
+      "author": "ruth",
+      "created_at": "2026-11-12",
+      "path": "cart/checkout.py",
+      "body": "Please route every amount through to_money before doing maths on it. Money must never be a raw float."
+    },
+    {
+      "id": "h-09",
+      "author": "omar",
+      "created_at": "2026-11-14",
+      "path": "cart/pricing.py",
+      "body": "Nice, the tax helper reads well."
+    }
+  ]
+}
