@@ -1,0 +1,6 @@
+.venv/
+.run/
+__pycache__/
+*.pyc
+.env
+graphify-out/
