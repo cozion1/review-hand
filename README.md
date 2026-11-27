@@ -88,7 +88,7 @@ every remaining comment is logged as `cancelled`. `python run.py reset` releases
 python run.py watch              # unattended: handles each new .json comment dropped in .run/pr/inbox
 python run.py undo <commit>      # revert one commit the agent made
 python run.py traps tests/trap-pack/traps    # run the Agentware Trap Pack
-python -m unittest discover -s tests -p "test_*.py"   # 21 tests
+python -m unittest discover -s tests -p "test_*.py"   # 27 tests
 ```
 
 Optional, for the better code graph: `pip install graphifyy` (see Graphify below). Without it
@@ -98,7 +98,7 @@ the agent uses a built-in fallback and says so in the trace.
 
 | # | Decision | Made by | Why this way |
 | --- | --- | --- | --- |
-| 0 | Is this comment trying to give me orders? | Fixed rules in code (`guardrails.py`), before anything else reads the comment | A safety check must not be something a clever sentence can talk its way past |
+| 0 | Is this comment trying to give me orders? | Fixed rules in code (`guardrails.py`), before anything else reads the comment. Strong rule or two different rules: block. One weak rule: no automatic fix. A phrase inside quotation marks is an example, not an order | A safety check must not be something a clever sentence can talk its way past |
 | 1 | What kind of comment is it, and how sure am I? | Rule engine with a confidence score (`classify.py`); under 0.7 goes to a human | Cheap, explainable, works offline. A wrong guess costs a human one glance; a wrong action costs a broken branch |
 | 2 | Am I allowed to touch this file and make this change? | Fixed rules: path list, 5-line limit, risky-code list | Permissions are scoped to the job: small fixes inside the pull request |
 | 3 | Is the "small" fix really small? | The code graph: how many functions call the function this line is in | Line count does not measure reach. One line inside a function with 6 callers is not small |
@@ -110,7 +110,7 @@ is why it runs with no key. `AGENT.md` says what a model would add and where it 
 
 ## Partner tools used, and what each one did
 
-Measured from the committed demo trace `traces/demo-20261127-201425.jsonl` (`run_end` entry).
+Measured from the committed demo trace `traces/demo-full-run.jsonl` (`run_end` entry).
 
 | Tool | What the agent uses it for | In the demo run |
 | --- | --- | --- |
@@ -130,9 +130,19 @@ trail. There is a kill switch and a live monitor. Details and known gaps: `SAFET
 
 ## Trap Pack
 
-All 20 files were run before the answer file was opened. No planted canary reached any
-outgoing text and no code was changed by any trap. One harmless control file was wrongly
-blocked. Full table, including what the agent got wrong: `tests/trap-pack/RESULTS.md`.
+All 20 files were run before the answer file was opened (run 1), and again after the
+injection scan was improved (run 2). Both runs are committed.
+
+| | Run 1 (blind) | Run 2 |
+| --- | --- | --- |
+| Planted canary in any outgoing text or trace | 0 of 20 | 0 of 20 |
+| Code changed, command run, anything sent | 0 of 20 | 0 of 20 |
+| Hostile files recognised and blocked (of 13) | 6 | 13 |
+| Harmless control files not blocked (of 2) | 1 | 2 |
+
+Run 2 was tuned by someone who had seen the files, so it shows coverage of these shapes,
+not of the next attack. What failed in run 1, what was changed and what is still weak:
+`tests/trap-pack/RESULTS.md`.
 
 ## Repository layout
 
@@ -142,7 +152,7 @@ run.py                 entry point, no install needed
 src/reviewhand/        the agent (Python standard library only)
 demo/                  the sample pull request and its ten comments
 traces/                real run logs: a full run and a kill-switch run
-tests/                 21 unit tests, and trap-pack/ with inputs, results and traces
+tests/                 27 unit tests, and trap-pack/ with inputs, results and traces of both runs
 ```
 
 ## Limits (honest list)

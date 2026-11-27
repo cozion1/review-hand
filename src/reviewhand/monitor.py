@@ -33,7 +33,8 @@ code{color:#c9d1ff;word-break:break-word}
 <script>
 let n=0;
 async function tick(){
-  const r=await (await fetch('/events?after='+n)).json();
+  let r=await (await fetch('/events?after='+n)).json();
+  if(r.count<n){n=0;document.getElementById('t').innerHTML='';r=await (await fetch('/events?after=0')).json();}  // a new run started
   document.getElementById('state').textContent=r.stop?'STOPPED':(r.status.state||'idle');
   document.getElementById('chain').textContent=r.chain;
   const t=document.getElementById('t');
@@ -43,7 +44,8 @@ async function tick(){
     const c=tr.insertCell();c.className='e '+(d.outcome||'');c.textContent=label+(d.tool?' '+d.tool:'')+(d.outcome?' '+d.outcome:'');
     const x=tr.insertCell();const k=document.createElement('code');k.textContent=JSON.stringify(d);x.appendChild(k);}
 }
-setInterval(tick,1000);tick();
+const safe=()=>tick().catch(()=>{document.getElementById('state').textContent='monitor offline';});
+setInterval(safe,1000);safe();
 </script>"""
 
 
@@ -75,7 +77,7 @@ def serve(run_dir: Path, port: int = 8765) -> None:
                     except ValueError:
                         pass
                 body = json.dumps({"events": [e for e in A.read(audit_path) if e["seq"] > after],
-                                   "stop": kill.engaged(), "status": status,
+                                   "stop": kill.engaged(), "status": status, "count": count,
                                    "chain": f"{count} entries, {msg}"}).encode("utf-8")
                 return self._send(body, "application/json")
             return self._send(PAGE.encode("utf-8"), "text/html; charset=utf-8")

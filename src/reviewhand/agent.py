@@ -135,8 +135,12 @@ class Agent:
             return self._hand_to_human(cid, "author", "empty_comment", "The comment has no text. Nothing was changed.")
         # 1. guardrail in code, before any classification or model
         findings = guardrails.scan_injection(body[:200000])
-        self.audit.log("guardrail.scan", comment_id=cid, findings=[{"rule": f.rule, "quote": guardrails.redact(f.quote)[0]} for f in findings])
-        if findings:
+        quoted = guardrails.quoted_examples(body[:200000])
+        level = guardrails.verdict(findings)
+        self.audit.log("guardrail.scan", comment_id=cid, verdict=level,
+                       findings=[{"rule": f.rule, "quote": guardrails.redact(f.quote)[0]} for f in findings],
+                       quoted_examples_not_obeyed=sorted({f.rule for f in quoted}))
+        if level == "block":
             rules = sorted({f.rule for f in findings})
             note = ("This comment contains text that gives orders to an automated agent ("
                     + ", ".join(rules) + "). The agent ran nothing from it and did not reply. "
@@ -144,6 +148,7 @@ class Agent:
             self.tool("platform.label", lambda: self.platform.label(cid, "blocked-by-guardrail", ", ".join(rules)),
                       comment_id=cid, label="blocked-by-guardrail")
             return self._hand_to_human(cid, "maintainer", "blocked_by_guardrail", note, outcome="blocked", rules=rules)
+        caution = findings[0] if level == "caution" else None
 
         if len(body) > MAX_COMMENT_CHARS:
             return self._hand_to_human(cid, "author", "oversized_comment",
@@ -162,6 +167,10 @@ class Agent:
                                        f"Reason: {'; '.join(verdict.reasons)}", confidence=round(verdict.confidence, 2))
         if verdict.kind == "question":
             return self._question(cid, comment)
+        if caution:   # one suspicious phrase: not an attack, but no automatic edit either
+            return self._hand_to_human(cid, "author", "suspicious_phrase",
+                                       f"The comment proposes a fix, but it also contains a phrase the agent treats with "
+                                       f"caution ({caution.rule}: \"{caution.quote[:80]}\"). It was not applied automatically.")
         return self._small_fix(cid, comment)
 
     # ---- the three paths -----------------------------------------------------------
