@@ -32,6 +32,8 @@ change is over 5 lines; the new code adds a risky call; the line sits inside a f
 more than 3 other functions call; or the tests fail after the change (then the agent rolls
 the change back).
 
+**Demo video (2:06):** https://youtu.be/mKbIJY8lAdA  (the same file is in this repository: demo/reviewhand-demo.mp4; it is recorded by tools/record_demo.py)
+
 ## Run it in two minutes (no account, no API key)
 
 Needs Python 3.10+ and git. Nothing to install.
