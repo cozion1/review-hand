@@ -28,21 +28,22 @@ PY = sys.executable
 
 INTRO = """<h2>ReviewHand</h2>
 <p>A developer opens a pull request and goes to lunch.<br>Reviewers leave eleven comments.</p>
-<p>This agent handles each comment <b>alone</b>, and knows when to stop and hand it to a person.</p>
+<p>ReviewHand is an agent that handles each comment <b>alone</b>,<br>and knows when to stop and hand it to a person.</p>
 <small>Agentware 2026 · Developer Workflow · one unattended run, no key, no account</small>"""
 
 KILL = """<h2>Second run: the kill switch</h2>
 <p>The agent has just edited a file and is about to run the tests.</p>
-<p>A person presses <b>STOP</b>.</p>"""
+<p>At that moment the kill switch is pressed.</p>
+<small>In this recording, the recording script presses the STOP button.<br>It is the only action in the video that the agent does not take itself.</small>"""
 
 END = """<h2>What you just saw</h2>
 <table>
-<tr><td>11 review comments, nobody at the keyboard</td><td>2 fixed, tested, committed · 9 handed to the right person, each with the reason</td></tr>
-<tr><td>Graphify (code graph)</td><td>checked 4 fixes, stopped 1: the line sits in a function with 6 callers</td></tr>
-<tr><td>Keenable (web search)</td><td>attached 3 documentation links to the reviewer's question</td></tr>
-<tr><td>Kill switch</td><td>next action cancelled, unsaved edit discarded, everything logged</td></tr>
-<tr><td>Agentware Trap Pack, 20 files</td><td>0 leaks and 0 code changes in both runs · blind run caught 6 of 13 attacks, after fixes 13 of 13</td></tr>
-<tr><td>Audit trail</td><td>every decision and tool call, hash-chained · 32 tests</td></tr>
+<tr><td>11 review comments, nobody at the keyboard</td><td>the agent fixed, tested and committed 2 · it handed 9 to the right person, each with the reason</td></tr>
+<tr><td>Graphify (code graph)</td><td>the agent asked it about 4 fixes; its answer stopped 1: that line sits in a function with 6 callers</td></tr>
+<tr><td>Keenable (web search)</td><td>the agent used it to attach 3 documentation links to a reviewer's question</td></tr>
+<tr><td>Kill switch</td><td>the agent cancelled its next action, discarded the unsaved edit and logged why</td></tr>
+<tr><td>Agentware Trap Pack, 20 files</td><td>0 leaks and 0 code changes in both runs · in the blind run the agent caught 6 of 13 attacks; after we fixed its rules, 13 of 13</td></tr>
+<tr><td>Audit trail</td><td>the agent logs every decision and tool call, hash-chained · 32 tests</td></tr>
 </table>
 <small>github.com/cozion1/review-hand · MIT · python run.py demo</small>"""
 
@@ -96,7 +97,7 @@ def main() -> int:
             hold(4)
 
             page.evaluate("h => window.overlay(h)", KILL)
-            hold(6)
+            hold(9)
             page.evaluate("window.overlay('')")
 
             audit = ROOT / ".run" / "audit.jsonl"
@@ -121,7 +122,7 @@ def main() -> int:
             hold(6)
 
             page.evaluate("h => window.overlay(h)", END)
-            hold(14)
+            hold(16)
             browser.close()
     finally:
         monitor.terminate()
