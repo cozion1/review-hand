@@ -29,13 +29,14 @@ MAX_TOOL_CALLS_PER_COMMENT = 12
 
 class Agent:
     def __init__(self, platform: MockPlatform, repo: Path, audit: Audit, kill: KillSwitch,
-                 status_file: Path | None = None, step_delay: float = 0.0):
+                 status_file: Path | None = None, step_delay: float = 0.0, comment_delay: float = 0.0):
         self.platform = platform
         self.repo = Path(repo)
         self.audit = audit
         self.kill = kill
         self.status_file = status_file
         self.step_delay = step_delay
+        self.comment_delay = comment_delay   # pause between comments, for people watching live
         self.calls = 0
         self.outcomes: list[dict] = []
         self.sponsor = {"graphify_checks": 0, "graphify_stopped": 0, "graph_engine": "",
@@ -97,6 +98,9 @@ class Agent:
                 self.kill.check()
                 self.handle(file, comment, error)
                 self.platform.mark_read(file)
+                for _ in range(int(self.comment_delay * 10)):
+                    time.sleep(0.1)
+                    self.kill.check()
             except Stopped as s:
                 stopped = True
                 gitops.discard_changes(self.repo)

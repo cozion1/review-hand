@@ -14,6 +14,7 @@ from pathlib import Path
 
 from . import audit as A
 from .killswitch import KillSwitch
+from .showpage import SHOW_PAGE
 
 PAGE = """<!doctype html><meta charset=utf-8><title>ReviewHand monitor</title>
 <style>
@@ -80,7 +81,8 @@ def serve(run_dir: Path, port: int = 8765) -> None:
                                    "stop": kill.engaged(), "status": status, "count": count,
                                    "chain": f"{count} entries, {msg}"}).encode("utf-8")
                 return self._send(body, "application/json")
-            return self._send(PAGE.encode("utf-8"), "text/html; charset=utf-8")
+            page = SHOW_PAGE if self.path.startswith("/show") else PAGE
+            return self._send(page.encode("utf-8"), "text/html; charset=utf-8")
 
         def do_POST(self):
             if self.path == "/stop":

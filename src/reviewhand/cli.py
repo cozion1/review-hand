@@ -24,8 +24,13 @@ def _force_rmtree(p: Path) -> None:
     def onerror(func, path, exc):
         os.chmod(path, stat.S_IWRITE)
         func(path)
-    if p.exists():
-        shutil.rmtree(p, onerror=onerror)
+    for attempt in range(20):          # on Windows a reader (the monitor) can hold a file for a moment
+        if not p.exists():
+            return
+        try:
+            shutil.rmtree(p, onerror=onerror)
+        except OSError:
+            time.sleep(0.2)
 
 
 def _fresh(run_dir: Path, repo_src: Path, pr_src: Path | None) -> tuple[Path, MockPlatform]:
@@ -40,9 +45,9 @@ def _fresh(run_dir: Path, repo_src: Path, pr_src: Path | None) -> tuple[Path, Mo
     return work, MockPlatform(pr_dir)
 
 
-def _agent(run_dir: Path, work: Path, platform: MockPlatform, slow: float, run_id: str) -> Agent:
+def _agent(run_dir: Path, work: Path, platform: MockPlatform, slow: float, run_id: str, pause: float = 0.0) -> Agent:
     return Agent(platform, work, A.Audit(run_dir / "audit.jsonl", run_id), KillSwitch(run_dir / "STOP"),
-                 status_file=run_dir / "status.json", step_delay=slow)
+                 status_file=run_dir / "status.json", step_delay=slow, comment_delay=pause)
 
 
 def _print_outcomes(outcomes: list[dict]) -> None:
@@ -54,7 +59,7 @@ def _print_outcomes(outcomes: list[dict]) -> None:
 
 def cmd_demo(args) -> int:
     work, platform = _fresh(RUN, ROOT / "demo" / "sample_repo", ROOT / "demo" / "pr")
-    agent = _agent(RUN, work, platform, args.slow, "demo-" + time.strftime("%Y%m%d-%H%M%S"))
+    agent = _agent(RUN, work, platform, args.slow, "demo-" + time.strftime("%Y%m%d-%H%M%S"), args.pause)
     ok, msg = graph.build_graphify(work)
     agent.audit.log("graph_build", engine="graphify" if ok else "builtin-ast", detail=msg)
     print(f"code graph: {'Graphify' if ok else 'built-in fallback (' + msg + ')'}")
@@ -167,6 +172,7 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="cmd")
     d = sub.add_parser("demo", help="run the full demo: 10 review comments on a sample pull request, no keys needed")
     d.add_argument("--slow", type=float, default=0.0, help="seconds to pause before each tool call (for watching live)")
+    d.add_argument("--pause", type=float, default=0.0, help="seconds to pause after each comment (for watching live)")
     d.add_argument("--trace", action="store_true", help="copy the audit trail into traces/")
     d.set_defaults(fn=cmd_demo)
     w = sub.add_parser("watch", help="unattended mode: handle new comments as they arrive in the inbox")
