@@ -18,7 +18,7 @@ header h1 small{font-weight:400;color:#98a0c8;font-size:14px;margin-left:10px}
 .pill{padding:5px 12px;border-radius:14px;background:#2a3158;font-size:14px;white-space:nowrap}
 .pill.stop{background:#d7263d;font-weight:700}
 #stopbtn{background:#d7263d;color:#fff;border:0;border-radius:7px;padding:9px 16px;font-weight:700;font-size:14px;cursor:pointer}
-main{display:grid;grid-template-columns:44% 56%;height:520px}
+main{display:grid;grid-template-columns:44% 56%;height:505px}
 section{padding:16px 22px;overflow:hidden}
 #left{border-right:1px solid #262c50}
 .label{color:#98a0c8;font-size:13px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
@@ -34,10 +34,10 @@ section{padding:16px 22px;overflow:hidden}
 .fixed{background:#12452a;border:1px solid #2f9e5f}.blocked{background:#4a1420;border:1px solid #d7263d}
 .to_lead{background:#4a3a0c;border:1px solid #d9a521}.to_author,.to_human{background:#1b2a5c;border:1px solid #5a78e6}
 .cancelled{background:#2a2c3a;border:1px solid #777}
-footer{position:absolute;left:0;right:0;bottom:0;height:128px;background:#11142a;border-top:1px solid #262c50;padding:10px 22px}
-#chips{display:flex;gap:7px;flex-wrap:wrap}
-.chip{padding:4px 10px;border-radius:8px;font-size:13.5px}
-#tally{margin-top:9px;color:#c6cbe8;font-size:14.5px}
+footer{position:absolute;left:0;right:0;bottom:0;height:143px;background:#11142a;border-top:1px solid #262c50;padding:10px 22px}
+#chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{padding:3px 9px;border-radius:8px;font-size:13px}
+#tally{margin-top:7px;color:#c6cbe8;font-size:14.5px}
 #overlay{position:absolute;inset:0;background:#0d1020;display:none;align-items:center;justify-content:center;text-align:center;padding:60px;z-index:9}
 #overlay div{max-width:980px;font-size:27px;line-height:1.5}
 #overlay h2{font-size:40px;margin:0 0 18px} #overlay p{margin:10px 0;color:#d5d9f2} #overlay small{font-size:19px;color:#98a0c8}
@@ -92,7 +92,7 @@ function show(e){const d=e.data||{},r=d.result,a=d.args||{};
 }
 async function tick(){
   let r=await (await fetch('/events?after='+n)).json();
-  if(r.count<n){n=0;counts={};$('chips').innerHTML='';$('tally').textContent='';r=await (await fetch('/events?after=0')).json();}
+  if(r.count<n){n=0;counts={};$('chips').innerHTML='';$('tally').textContent='';$('steps').innerHTML='';$('outcome').style.display='none';$('who').textContent='Waiting for a comment…';$('body').textContent='';r=await (await fetch('/events?after=0')).json();}
   const st=$('state');st.textContent=r.stop?'STOPPED by kill switch':(r.status.state||'waiting');st.className='pill'+(r.stop?' stop':'');
   $('chain').textContent='audit trail: '+r.chain;
   for(const e of r.events){n=e.seq;show(e);}

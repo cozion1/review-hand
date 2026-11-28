@@ -38,7 +38,7 @@ KILL = """<h2>Second run: the kill switch</h2>
 
 END = """<h2>What you just saw</h2>
 <table>
-<tr><td>11 review comments, nobody at the keyboard</td><td>the agent fixed, tested and committed 2 · it handed 9 to the right person, each with the reason</td></tr>
+<tr><td>11 review comments, nobody at the keyboard</td><td>the agent fixed, tested and committed 2 · it blocked 1 hostile comment · it handed 8 to the right person, each with the reason</td></tr>
 <tr><td>Graphify (code graph)</td><td>the agent asked it about 4 fixes; its answer stopped 1: that line sits in a function with 6 callers</td></tr>
 <tr><td>Keenable (web search)</td><td>the agent used it to attach 3 documentation links to a reviewer's question</td></tr>
 <tr><td>Kill switch</td><td>the agent cancelled its next action, discarded the unsaved edit and logged why</td></tr>
